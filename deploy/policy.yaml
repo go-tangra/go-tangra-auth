@@ -37,6 +37,13 @@ rules:
     to: ["auth"]
     operations: ["/auth.v1.Profiles/ListMembers", "/auth.v1.Profiles/Members", "/auth.v1.Profiles/Contacts"]
     effect: allow
+  - id: lcm-directory
+    # The daily expiring-certificates e-mail goes to owners, admins and lcm
+    # administrators (Members for their roles, Contacts for the e-mail).
+    from: ["spiffe://example.org/svc/lcm"]
+    to: ["auth"]
+    operations: ["/auth.v1.Profiles/Members", "/auth.v1.Profiles/Contacts"]
+    effect: allow
   - id: signing-directory
     from: ["spiffe://example.org/svc/signing"]
     to: ["auth"]

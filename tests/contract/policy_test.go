@@ -54,7 +54,7 @@ func mustID(t *testing.T, s string) identity.SPIFFEID {
 }
 
 // TestProfilesMembersPolicy pins who may list member details (login, the
-// caller module's roles, group ids): the teleport and deployer modules only,
+// caller module's roles, group ids): the teleport, deployer and lcm modules only,
 // besides the gateway's catch-all forward rule. The other directory services keep
 // Lookup/ListMembers and are refused Members.
 func TestProfilesMembersPolicy(t *testing.T) {
@@ -87,7 +87,17 @@ func TestProfilesMembersPolicy(t *testing.T) {
 			t.Errorf("deployer %s: %+v", op, d)
 		}
 	}
-	for _, svc := range []string{"notification", "asset", "ticket", "signing", "hr", "lcm", "warden", "teleport-evil", "console", "portal"} {
+	// lcm e-mails the daily expiring-certificates digest to administrators:
+	// Members and Contacts only, not the member listing.
+	for _, op := range []string{members, "/auth.v1.Profiles/Contacts"} {
+		if d := decide("lcm", op); !d.Allowed || d.RuleID != "lcm-directory" {
+			t.Errorf("lcm %s: %+v", op, d)
+		}
+	}
+	if decide("lcm", "/auth.v1.Profiles/ListMembers").Allowed || decide("lcm", "/auth.v1.Profiles/Lookup").Allowed {
+		t.Error("lcm may list or look up members")
+	}
+	for _, svc := range []string{"notification", "asset", "ticket", "signing", "hr", "warden", "teleport-evil", "console", "portal"} {
 		if decide(svc, members).Allowed {
 			t.Errorf("%s may call Members", svc)
 		}
